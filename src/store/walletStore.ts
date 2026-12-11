@@ -44,10 +44,14 @@ const convertHivetoUSDData = async (hiveAmount: string | number) => {
   try {
     const feedHistory = await dhiveClient.database.call("get_feed_history", []);
     const currentMedian = feedHistory.current_median_history;
+    // 1 HIVE = base / quote HBD. Nodes no longer send the quote as
+    // "1.000 HIVE" (both sides are large totals), so base alone is wrong.
     const baseAmount = parseFloat(currentMedian.base.split(" ")[0]);
+    const quoteAmount = parseFloat(currentMedian.quote.split(" ")[0]);
+    const hivePrice = baseAmount > 0 && quoteAmount > 0 ? baseAmount / quoteAmount : 0;
     const hiveAmountFloat =
       typeof hiveAmount === "string" ? parseFloat(hiveAmount) : hiveAmount;
-    return (baseAmount * hiveAmountFloat).toFixed(2);
+    return (hivePrice * hiveAmountFloat).toFixed(2);
   } catch (error) {
     console.error("Error in convertHivetoUSDData:", error);
     return "0";
